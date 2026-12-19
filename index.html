@@ -1,5 +1,7 @@
 <html>
   <head>
+    <meta charset="utf-8">
+    <title>Do You Even Math?</title>
     <style>
       @font-face { font-family: Consolas; src: url('clacon.ttf'); }
       body {
@@ -184,12 +186,20 @@
 
     }*/
     function postScore() {
-      $.post({
-        url: "https://doyouevenmath.sijie123.com/score",
-        data: {user: username, score: sc}
-      }).done(function(data) {
-        console.log("Submitted");
-      })
+      try {
+        var scores = JSON.parse(localStorage.getItem("doyouevenmath_scores") || "{}");
+        if (username in scores) {
+          if (scores[username].score < sc) {
+            scores[username].score = sc;
+          }
+          scores[username].playCount += 1;
+        } else {
+          scores[username] = { score: sc, playCount: 1 };
+        }
+        localStorage.setItem("doyouevenmath_scores", JSON.stringify(scores));
+      } catch (e) {
+        console.warn("Could not save score locally:", e);
+      }
     }
     /*function displayAllPlayers() {
       for (let id in otherPlayer) {
@@ -203,15 +213,17 @@
       );
     }*/
     function newGame() {
+      clearInterval(interval);
+      $("#user").off("keypress");
       $("#user").val("");
       $("#restart").css('display', "none");
       $("#user").show();
       $("#user").focus();
       $("#timer").html("00:30");
       $("#score").html("0");
-      newQn();
       time = 30;
       sc = 0;
+      newQn();
       interval = setInterval(function() {
         time--;
         if (time <= 0) {
@@ -275,7 +287,7 @@
       <font class="mainText" style="">
         <div id="qn" style="display:inline">5 + 8 =</div>
         <input id="user" class="niceInput" type="text"/>
-        <a href='#' id="restart" onclick='newGame()' style="display: none" class="niceInput">Retry</a>
+        <a href='#' id="restart" onclick='newGame(); return false;' style="display: none" class="niceInput">Retry</a>
       </font>
     </div>
     <div id="userBox" style="margin-top: calc(50vh - 50px); margin-left: 300px">

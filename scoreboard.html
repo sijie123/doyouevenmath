@@ -1,5 +1,7 @@
 <html>
   <head>
+    <meta charset="utf-8">
+    <title>Do You Even Math? - Scoreboard</title>
     <style>
       @font-face { font-family: Consolas; src: url('clacon.ttf'); }
       body {
@@ -101,7 +103,10 @@
     function addEntry(entry) {
       for (let i = 0; i <= data.length; i++){
         if (i == data.length || entry.score > data[i].score) {
-          let row = $("#scoreTable").find("tr:eq("+i+")").after("<tr><td class='nameFont'>" + entry["user"] + "</td><td class='scoreFont'>" + entry["score"] + "</td></tr>").next("tr");
+          let row = $("<tr>")
+            .append($("<td class='nameFont'>").text(entry["user"]))
+            .append($("<td class='scoreFont'>").text(entry["score"]));
+          $("#scoreTable").find("tr:eq("+i+")").after(row);
           data.splice(i, 0, entry);
           row.animate({
     		    backgroundColor: "#28a745"
@@ -119,9 +124,11 @@
       //console.log("ADDING" + entry.user);
       console.log(data);
       for (let i = 0; i < data.length; i++) {
-        if (data[i].user == entry.user && data[i].score < entry.score) {
-          deleteEntry(i);
-          addEntry(entry);
+        if (data[i].user == entry.user) {
+          if (data[i].score < entry.score) {
+            deleteEntry(i);
+            addEntry(entry);
+          }
           return;
         }
       }
@@ -131,20 +138,18 @@
     }
 
     function fetchScores() {
-      $.ajax({
-        url: "https://doyouevenmath.sijie123.com/query",
-      }).done(function(data) {
-        console.log(data);
-        let newData = JSON.parse(data);
-        for (let id in newData) {
-          let d = newData[id];
+      try {
+        let scores = JSON.parse(localStorage.getItem("doyouevenmath_scores") || "{}");
+        for (let id in scores) {
+          let d = { user: id, score: scores[id].score };
           change(d);
         }
-      })
-
+      } catch (e) {
+        console.warn("Could not load local scores:", e);
+      }
     }
     $(document).ready(function() {
-      //fetchScores();
+      fetchScores();
       interval = setInterval(function() {
         fetchScores();
       }, 1000);
